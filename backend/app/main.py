@@ -7,6 +7,9 @@ from psycopg import Connection
 from app.db.session import get_db, pool
 
 from app.api.v1.applications import router as applications_router
+from app.api.v1.applications import router as applications_router
+from app.api.v1.dashboard import router as dashboard_router
+from app.api.v1.resumes import router as resumes_router
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     pool.open()
@@ -17,6 +20,11 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="CareerPilot API", lifespan=lifespan)
+
+app.include_router(applications_router)
+app.include_router(resumes_router)
+app.include_router(dashboard_router)
+
 app.include_router(applications_router)
 
 @app.get("/api/v1/health")
