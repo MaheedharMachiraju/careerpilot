@@ -1,24 +1,25 @@
-from fastapi import FastAPI
-from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI
+from psycopg import Connection
+
+from app.db.session import get_db, pool
+
+from app.api.v1.applications import router as applications_router
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    pool.open()
+    try:
+        yield
+    finally:
+        pool.close()
 
 
-class Settings(BaseSettings):
-    database_url: str
-
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-
-
-settings = Settings()
-engine = create_engine(settings.database_url, pool_pre_ping=True)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
-
-app = FastAPI(title="CareerPilot API")
-
+app = FastAPI(title="CareerPilot API", lifespan=lifespan)
+app.include_router(applications_router)
 
 @app.get("/api/v1/health")
-def health_check() -> dict[str, str]:
-    with SessionLocal() as db:
-        db.execute(text("SELECT 1"))
+def health_check(conn: Connection = Depends(get_db)) -> dict[str, str]:
+    conn.execute("SELECT 1")
     return {"status": "ok"}
